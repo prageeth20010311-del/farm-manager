@@ -1,29 +1,379 @@
 .page {
+  padding: 2rem 2.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2.5rem;
+}
+
+.greeting {
+  font-family: var(--font-dm-serif);
+  font-size: 1.85rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.dateTag {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.searchBar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Stats Row */
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.statCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp 0.5s ease backwards;
+}
+
+.statCard::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4rem;
+  height: 4rem;
+  background: currentColor;
+  opacity: 0.05;
+  border-radius: 0 0 0 100%;
+}
+
+.statIcon {
+  font-size: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.statValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.statChange {
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+/* Main Grid */
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.cardTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cardBadge {
+  font-size: 0.7rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-weight: 600;
+}
+
+/* Prices */
+.priceTable {
+  display: flex;
+  flex-direction: column;
+}
+
+.priceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.priceRow:last-child {
+  border-bottom: none;
+}
+
+.vegInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.vegDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.vegName {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.priceInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.priceValue {
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.priceChange {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 1rem;
+}
+
+/* Weather */
+.weatherMain {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.weatherIcon {
+  font-size: 3rem;
+}
+
+.tempValue {
+  font-family: var(--font-dm-serif);
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.weatherDesc {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.weatherMeta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.metaItem {
+  background: var(--background);
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+}
+
+.metaLabel {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.metaValue {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Alerts */
+.alertList {
+  display: flex;
+  flex-direction: column;
+}
+
+.alertItem {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.alertItem:last-child {
+  border-bottom: none;
+}
+
+.alertDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  margin-top: 0.4rem;
+  flex-shrink: 0;
+}
+
+.alertText {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.alertTime {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+/* Crops */
+.cropsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2.5rem;
+}
+
+.cropItem {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cropEmoji {
+  width: 3rem;
+  height: 3rem;
+  background: var(--background);
+  border-radius: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  padding: 2rem;
+  font-size: 1.5rem;
 }
 
-.main {
-  text-align: center;
-  background: rgba(255, 255, 255, 0.05);
-  padding: 3rem;
-  border-radius: 12px;
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(5px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.cropContent {
+  flex: 1;
 }
 
-.title {
-  font-size: 3rem;
+.cropName {
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.cropStage {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.progressBar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--green-light);
+  border-radius: 3px;
+}
+
+.cropDays {
+  font-size: 0.875rem;
   font-weight: 700;
-  margin-bottom: 1rem;
-  color: var(--primary);
+  color: var(--green);
+  white-space: nowrap;
 }
 
-.description {
-  font-size: 1.2rem;
-  opacity: 0.8;
+/* Mini Chart */
+.chartContainer {
+  margin-top: 1.5rem;
+}
+
+.chartHeader {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.miniChart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  height: 48px;
+}
+
+.bar {
+  flex: 1;
+  background: var(--green-pale);
+  border-radius: 3px 3px 0 0;
+  transition: all 0.3s;
+}
+
+.bar.active {
+  background: var(--green-light);
+}
+
+.chartLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-top: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+  .statsRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cropsGrid {
+    grid-template-columns: 1fr;
+  }
 }
