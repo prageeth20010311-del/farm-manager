@@ -1,61 +1,75 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import styles from "./page.module.css";
-
-const initialVegetables = [
-  { emoji: '🍅', name: 'Tomato', cat: 'fruit', price: 185, yesterday: 165, spark: [100, 112, 95, 130, 122, 148, 185], color: '#e05c5c' },
-  { emoji: '🫘', name: 'Beans', cat: 'fruit', price: 220, yesterday: 210, spark: [180, 195, 210, 200, 215, 205, 220], color: '#52b788' },
-  { emoji: '🥕', name: 'Carrot', cat: 'root', price: 140, yesterday: 152, spark: [160, 155, 148, 152, 150, 148, 140], color: '#e9a227' },
-  { emoji: '🥬', name: 'Cabbage', cat: 'leafy', price: 95, yesterday: 95, spark: [90, 92, 95, 93, 96, 95, 95], color: '#3a86ff' },
-  { emoji: '🍆', name: 'Brinjal', cat: 'fruit', price: 310, yesterday: 262, spark: [200, 220, 240, 255, 270, 280, 310], color: '#9b5de5' },
-  { emoji: '🧅', name: 'Leeks', cat: 'leafy', price: 260, yesterday: 268, spark: [280, 275, 270, 265, 262, 265, 260], color: '#f15bb5' },
-  { emoji: '🥒', name: 'Bitter Gourd', cat: 'fruit', price: 380, yesterday: 312, spark: [260, 280, 295, 310, 320, 340, 380], color: '#2d6a4f' },
-  { emoji: '🎃', name: 'Pumpkin', cat: 'root', price: 45, yesterday: 53, spark: [70, 65, 60, 58, 55, 50, 45], color: '#e9a227' },
-  { emoji: '🥦', name: 'Broccoli', cat: 'leafy', price: 290, yesterday: 275, spark: [240, 250, 260, 265, 270, 278, 290], color: '#52b788' },
-  { emoji: '🧄', name: 'Garlic', cat: 'root', price: 480, yesterday: 460, spark: [420, 430, 440, 448, 455, 462, 480], color: '#888' },
-  { emoji: '🥔', name: 'Potato', cat: 'root', price: 120, yesterday: 115, spark: [100, 105, 108, 110, 112, 116, 120], color: '#c68b2b' },
-  { emoji: '🌿', name: 'Mukunuwenna', cat: 'leafy', price: 60, yesterday: 55, spark: [50, 52, 54, 55, 56, 57, 60], color: '#3a86ff' },
-];
+import { fetchVegetables, fetchMarkets, fetchLatestPrices } from "../api";
 
 export default function MarketPrices() {
+  const [vegetables, setVegetables] = useState<any[]>([]);
+  const [markets, setMarkets] = useState<any[]>([]);
+  const [prices, setPrices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [selectedVegName, setSelectedVegName] = useState("Tomato");
   const [alertSet, setAlertSet] = useState<Record<string, boolean>>({});
   const [period, setPeriod] = useState("7d");
 
-  const filteredVegetables = useMemo(() => {
-    return initialVegetables.filter(v => {
-      const matchesSearch = v.name.toLowerCase().includes(search.toLowerCase());
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [vegData, marketData, priceData] = await Promise.all([
+          fetchVegetables(),
+          fetchMarkets(),
+          fetchLatestPrices()
+        ]);
+        setVegetables(vegData);
+        setMarkets(marketData);
+        setPrices(priceData);
+      } catch (error) {
+        console.error("Error loading market data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  const filteredPrices = useMemo(() => {
+    return prices.filter(p => {
+      const matchesSearch = p.vegetable.name.toLowerCase().includes(search.toLowerCase());
       if (!matchesSearch) return false;
       
       if (filter === "all") return true;
-      if (filter === "up") return v.price > v.yesterday;
-      if (filter === "down") return v.price < v.yesterday;
-      return v.cat === filter;
+      if (filter === "up") return p.price_today > p.price_yesterday;
+      if (filter === "down") return p.price_today < p.price_yesterday;
+      return p.vegetable.category === filter;
     });
-  }, [search, filter]);
+  }, [search, filter, prices]);
 
-  const selectedVeg = initialVegetables.find(v => v.name === selectedVegName) || initialVegetables[0];
+  const selectedPrice = prices.find(p => p.vegetable.name === selectedVegName) || prices[0];
 
   const toggleAlert = (name: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setAlertSet(prev => ({ ...prev, [name]: !prev[name] }));
   };
 
+  const highestPrice = useMemo(() => [...prices].sort((a, b) => Number(b.price_today) - Number(a.price_today))[0], [prices]);
+  const lowestPrice = useMemo(() => [...prices].sort((a, b) => Number(a.price_today) - Number(b.price_today))[0], [prices]);
+
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
         <div className={styles.titleGroup}>
           <h1>Market Prices</h1>
-          <p className={styles.dateTag}>Sunday, 3 May 2026 · Live rates</p>
+          <p className={styles.dateTag}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Live rates</p>
         </div>
         <select className={styles.marketSelect}>
-          <option>🏪 All Markets</option>
-          <option>Pettah Market</option>
-          <option>Dambulla Economic Centre</option>
-          <option>Narahenpita</option>
+          <option value="all">🏪 All Markets</option>
+          {markets.map(m => (
+            <option key={m.id} value={m.id}>{m.name}</option>
+          ))}
         </select>
       </header>
 
@@ -80,10 +94,20 @@ export default function MarketPrices() {
 
       {/* Stats Row */}
       <section className={styles.statsRow}>
-        <StatCard label="Highest Today" value="Rs 380" change="Bitter Gourd ↑22%" up />
-        <StatCard label="Lowest Today" value="Rs 45" change="Pumpkin ↓15%" down />
+        <StatCard 
+          label="Highest Today" 
+          value={highestPrice ? `Rs ${highestPrice.price_today}` : "..."} 
+          change={highestPrice ? `${highestPrice.vegetable.name} ↑${((highestPrice.price_today - highestPrice.price_yesterday)/highestPrice.price_yesterday*100).toFixed(0)}%` : ""} 
+          up 
+        />
+        <StatCard 
+          label="Lowest Today" 
+          value={lowestPrice ? `Rs ${lowestPrice.price_today}` : "..."} 
+          change={lowestPrice ? `${lowestPrice.vegetable.name} ↓${Math.abs((lowestPrice.price_today - lowestPrice.price_yesterday)/lowestPrice.price_yesterday*100).toFixed(0)}%` : ""} 
+          down 
+        />
         <StatCard label="Most Active" value="Tomato" change="High trade volume" up />
-        <StatCard label="Items Tracked" value="18" change="Updated 6:00 AM" />
+        <StatCard label="Items Tracked" value={prices.length.toString()} change="Updated live" />
       </section>
 
       <main className={styles.mainGrid}>
@@ -91,7 +115,7 @@ export default function MarketPrices() {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h2 className={styles.cardTitle}>All Vegetables</h2>
-            <span className={styles.updatedTag}>🟢 Live · Last updated 6:05 AM</span>
+            <span className={styles.updatedTag}>🟢 Live · {loading ? "Updating..." : "Last updated recently"}</span>
           </div>
           <div className={styles.tableWrapper}>
             <table className={styles.table}>
@@ -106,40 +130,40 @@ export default function MarketPrices() {
                 </tr>
               </thead>
               <tbody>
-                {filteredVegetables.map(v => (
+                {filteredPrices.map(p => (
                   <tr 
-                    key={v.name} 
-                    className={`${styles.row} ${selectedVegName === v.name ? styles.rowActive : ''}`}
-                    onClick={() => setSelectedVegName(v.name)}
+                    key={p.id} 
+                    className={`${styles.row} ${selectedVegName === p.vegetable.name ? styles.rowActive : ''}`}
+                    onClick={() => setSelectedVegName(p.vegetable.name)}
                   >
                     <td>
                       <div className={styles.vegCell}>
-                        <div className={styles.vegEmoji}>{v.emoji}</div>
+                        <div className={styles.vegEmoji}>{p.vegetable.emoji}</div>
                         <div>
-                          <div className={styles.vegNameText}>{v.name}</div>
-                          <div className={styles.vegCat}>{v.cat}</div>
+                          <div className={styles.vegNameText}>{p.vegetable.name}</div>
+                          <div className={styles.vegCat}>{p.vegetable.category}</div>
                         </div>
                       </div>
                     </td>
-                    <td><div className={styles.priceText}>Rs {v.price}</div></td>
-                    <td><div style={{ color: 'var(--muted)' }}>Rs {v.yesterday}</div></td>
+                    <td><div className={styles.priceText}>Rs {p.price_today}</div></td>
+                    <td><div style={{ color: 'var(--muted)' }}>Rs {p.price_yesterday}</div></td>
                     <td>
                       <ChangeBadge 
-                        val={v.price} 
-                        old={v.yesterday} 
+                        val={p.price_today} 
+                        old={p.price_yesterday} 
                       />
                     </td>
                     <td>
                       <div className={styles.sparkline}>
-                        <Sparkline data={v.spark} />
+                        <Sparkline data={[100, 112, 95, 130, 122, 148, 185]} /> {/* Placeholder for trend */}
                       </div>
                     </td>
                     <td>
                       <button 
-                        className={`${styles.alertBtn} ${alertSet[v.name] ? styles.alertBtnSet : ''}`}
-                        onClick={(e) => toggleAlert(v.name, e)}
+                        className={`${styles.alertBtn} ${alertSet[p.vegetable.name] ? styles.alertBtnSet : ''}`}
+                        onClick={(e) => toggleAlert(p.vegetable.name, e)}
                       >
-                        {alertSet[v.name] ? '🔔' : '🔕'}
+                        {alertSet[p.vegetable.name] ? '🔔' : '🔕'}
                       </button>
                     </td>
                   </tr>
@@ -151,26 +175,28 @@ export default function MarketPrices() {
 
         {/* Right Panel */}
         <div className={styles.rightPanel}>
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <h2 className={styles.cardTitle}>{selectedVeg.emoji} {selectedVeg.name}</h2>
-              <div className={styles.chartTabs}>
-                <button className={`${styles.chartTab} ${period === '7d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('7d')}>7D</button>
-                <button className={`${styles.chartTab} ${period === '30d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('30d')}>30D</button>
-                <button className={`${styles.chartTab} ${period === '90d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('90d')}>90D</button>
+          {selectedPrice && (
+            <div className={styles.chartCard}>
+              <div className={styles.chartHeader}>
+                <h2 className={styles.cardTitle}>{selectedPrice.vegetable.emoji} {selectedPrice.vegetable.name}</h2>
+                <div className={styles.chartTabs}>
+                  <button className={`${styles.chartTab} ${period === '7d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('7d')}>7D</button>
+                  <button className={`${styles.chartTab} ${period === '30d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('30d')}>30D</button>
+                  <button className={`${styles.chartTab} ${period === '90d' ? styles.chartTabActive : ''}`} onClick={() => setPeriod('90d')}>90D</button>
+                </div>
+              </div>
+              <div className={styles.chartPrice}>Rs {selectedPrice.price_today}</div>
+              <div className={`${styles.chartSub} ${selectedPrice.price_today > selectedPrice.price_yesterday ? styles.up : styles.down}`}>
+                {selectedPrice.price_today > selectedPrice.price_yesterday ? '↑' : '↓'} Rs {Math.abs(selectedPrice.price_today - selectedPrice.price_yesterday)} from yesterday ({((Math.abs(selectedPrice.price_today - selectedPrice.price_yesterday) / selectedPrice.price_yesterday) * 100).toFixed(1)}%)
+              </div>
+              <div className={styles.chartArea}>
+                <LineChart data={[100, 112, 95, 130, 122, 148, 185]} />
+              </div>
+              <div className={styles.xLabels}>
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Today</span>
               </div>
             </div>
-            <div className={styles.chartPrice}>Rs {selectedVeg.price}</div>
-            <div className={`${styles.chartSub} ${selectedVeg.price > selectedVeg.yesterday ? styles.up : styles.down}`}>
-              {selectedVeg.price > selectedVeg.yesterday ? '↑' : '↓'} Rs {Math.abs(selectedVeg.price - selectedVeg.yesterday)} from yesterday ({((Math.abs(selectedVeg.price - selectedVeg.yesterday) / selectedVeg.yesterday) * 100).toFixed(1)}%)
-            </div>
-            <div className={styles.chartArea}>
-              <LineChart data={selectedVeg.spark} />
-            </div>
-            <div className={styles.xLabels}>
-              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Today</span>
-            </div>
-          </div>
+          )}
 
           <div className={styles.moversCard}>
             <div className={styles.cardHeader} style={{ padding: '0 0 1rem', borderBottom: '1px solid var(--border)' }}>
@@ -178,13 +204,14 @@ export default function MarketPrices() {
             </div>
             <div style={{ marginTop: '1rem' }}>
               <p className={styles.moverSectionTitle}>Rising ↑</p>
-              <MoverItem emoji="🍆" name="Brinjal" price="310" change="+18%" up />
-              <MoverItem emoji="🥒" name="Bitter Gourd" price="380" change="+22%" up />
-              <MoverItem emoji="🍅" name="Tomato" price="185" change="+12%" up />
+              {prices.filter(p => p.price_today > p.price_yesterday).slice(0, 3).map(p => (
+                <MoverItem key={p.id} emoji={p.vegetable.emoji} name={p.vegetable.name} price={p.price_today} change={`+${((p.price_today - p.price_yesterday)/p.price_yesterday*100).toFixed(0)}%`} up />
+              ))}
               
               <p className={styles.moverSectionTitle} style={{ marginTop: '1.25rem' }}>Falling ↓</p>
-              <MoverItem emoji="🎃" name="Pumpkin" price="45" change="-15%" down />
-              <MoverItem emoji="🥕" name="Carrot" price="140" change="-8%" down />
+              {prices.filter(p => p.price_today < p.price_yesterday).slice(0, 2).map(p => (
+                <MoverItem key={p.id} emoji={p.vegetable.emoji} name={p.vegetable.name} price={p.price_today} change={`${((p.price_today - p.price_yesterday)/p.price_yesterday*100).toFixed(0)}%`} down />
+              ))}
             </div>
           </div>
 

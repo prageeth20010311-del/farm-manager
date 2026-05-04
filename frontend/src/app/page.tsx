@@ -1,12 +1,51 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import styles from "./page.module.css";
+import { fetchFarmerCrops, fetchLatestPrices, fetchFarmerAlerts } from "./api";
 
 export default function Home() {
+  const [crops, setCrops] = useState<any[]>([]);
+  const [prices, setPrices] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const farmerId = 1; // Default farmer for prototype
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [cropsData, pricesData, alertsData] = await Promise.all([
+          fetchFarmerCrops(farmerId),
+          fetchLatestPrices(),
+          fetchFarmerAlerts(farmerId)
+        ]);
+        setCrops(cropsData);
+        setPrices(pricesData.slice(0, 6)); // Limit for dashboard
+        setAlerts(alertsData);
+      } catch (error) {
+        console.error("Error loading dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  const activeCropCount = crops.filter(c => c.is_active).length;
+  const alertCount = alerts.filter(a => !a.is_triggered).length;
+
+  // Find tomato price specifically for the stat card if available
+  const tomatoPrice = prices.find(p => p.vegetable.name === 'Tomato')?.price_today || "185";
+  const tomatoPriceYesterday = prices.find(p => p.vegetable.name === 'Tomato')?.price_yesterday || "165";
+  const tomatoDiff = ((Number(tomatoPrice) - Number(tomatoPriceYesterday)) / Number(tomatoPriceYesterday) * 100).toFixed(1);
+
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
         <div>
           <h1 className={styles.greeting}>Good Morning, Kamal 👋</h1>
-          <p className={styles.dateTag}>Sunday, 3 May 2026 · Dambulla</p>
+          <p className={styles.dateTag}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Dambulla</p>
         </div>
         <div className={styles.searchBar}>
           <span>🔍</span>
@@ -19,15 +58,15 @@ export default function Home() {
         <StatCard 
           icon="🥦" 
           label="Active Crops" 
-          value="4" 
-          change="↑ 1 added this week" 
+          value={activeCropCount.toString()} 
+          change="Updated live" 
           color="var(--green)" 
         />
         <StatCard 
           icon="📊" 
           label="Avg. Tomato Price" 
-          value="Rs 185" 
-          change="↑ 12% from yesterday" 
+          value={`Rs ${tomatoPrice}`} 
+          change={`↑ ${tomatoDiff}% from yesterday`} 
           color="var(--amber)" 
         />
         <StatCard 
@@ -40,7 +79,7 @@ export default function Home() {
         <StatCard 
           icon="⚠️" 
           label="Alerts" 
-          value="2" 
+          value={alertCount.toString()} 
           change="Needs attention" 
           color="var(--red)" 
         />
@@ -51,15 +90,23 @@ export default function Home() {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h2 className={styles.cardTitle}>Today's Vegetable Prices</h2>
-            <span className={`${styles.cardBadge}`} style={{ background: 'var(--green-pale)', color: 'var(--green)' }}>Pettah Market</span>
+            <span className={`${styles.cardBadge}`} style={{ background: 'var(--green-pale)', color: 'var(--green)' }}>Live Feed</span>
           </div>
           <div className={styles.priceTable}>
-            <PriceRow name="Tomato" price="Rs 185/kg" change="+12%" up dotColor="#e05c5c" />
-            <PriceRow name="Beans" price="Rs 220/kg" change="+5%" up dotColor="#52b788" />
-            <PriceRow name="Carrot" price="Rs 140/kg" change="-8%" dotColor="#e9a227" />
-            <PriceRow name="Cabbage" price="Rs 95/kg" change="0%" flat dotColor="#3a86ff" />
-            <PriceRow name="Brinjal" price="Rs 310/kg" change="+18%" up dotColor="#9b5de5" />
-            <PriceRow name="Leeks" price="Rs 260/kg" change="-3%" dotColor="#f15bb5" />
+            {prices.length > 0 ? prices.map(p => (
+              <PriceRow 
+                key={p.id}
+                name={p.vegetable.name} 
+                price={`Rs ${p.price_today}/kg`} 
+                change={`${p.price_today >= p.price_yesterday ? '+' : ''}${((p.price_today - p.price_yesterday) / p.price_yesterday * 100).toFixed(0)}%`} 
+                up={p.price_today >= p.price_yesterday} 
+                dotColor={p.vegetable.color || "#52b788"} 
+              />
+            )) : (
+              <p style={{ padding: '1rem', color: 'var(--muted)', fontSize: '0.9rem' }}>
+                {loading ? "Loading prices..." : "No price data available. Run seed script."}
+              </p>
+            )}
           </div>
 
           <div className={styles.chartContainer}>
@@ -106,24 +153,19 @@ export default function Home() {
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <h2 className={styles.cardTitle}>Alerts & Reminders</h2>
-              <span className={styles.cardBadge} style={{ background: 'var(--amber-pale)', color: '#8a5c00' }}>2 Active</span>
+              <span className={styles.cardBadge} style={{ background: 'var(--amber-pale)', color: '#8a5c00' }}>{alertCount} Active</span>
             </div>
             <div className={styles.alertList}>
-              <AlertItem 
-                dotColor="var(--amber)" 
-                text="Tomato price target Rs 180 reached — good time to sell" 
-                time="Today, 6:30 AM" 
-              />
-              <AlertItem 
-                dotColor="var(--red)" 
-                text="Fertilize your Beans crop — scheduled for today" 
-                time="Reminder · Due today" 
-              />
-              <AlertItem 
-                dotColor="var(--green)" 
-                text="Carrot harvest ready in 12 days" 
-                time="Crop planner update" 
-              />
+              {alerts.length > 0 ? alerts.map(a => (
+                <AlertItem 
+                  key={a.id}
+                  dotColor={a.is_triggered ? "var(--green)" : "var(--amber)"} 
+                  text={`${a.vegetable.name} target price Rs ${a.target_price} ${a.direction}`} 
+                  time="Status updated" 
+                />
+              )) : (
+                <p style={{ padding: '1rem', color: 'var(--muted)', fontSize: '0.8rem' }}>No active alerts.</p>
+              )}
             </div>
           </div>
         </div>
@@ -133,13 +175,23 @@ export default function Home() {
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <h2 className={styles.cardTitle}>My Crops</h2>
-          <span className={styles.cardBadge} style={{ background: 'var(--green-pale)', color: 'var(--green)' }}>4 Active</span>
+          <span className={styles.cardBadge} style={{ background: 'var(--green-pale)', color: 'var(--green)' }}>{activeCropCount} Active</span>
         </div>
         <div className={styles.cropsGrid}>
-          <CropItem emoji="🍅" name="Tomato" stage="Flowering stage" progress={65} days="12 days" />
-          <CropItem emoji="🥕" name="Carrot" stage="Root development" progress={82} days="12 days" />
-          <CropItem emoji="🫘" name="Beans" stage="Germination" progress={20} days="38 days" />
-          <CropItem emoji="🥬" name="Cabbage" stage="Head formation" progress={55} days="21 days" />
+          {crops.length > 0 ? crops.map(c => (
+            <CropItem 
+              key={c.id}
+              emoji={c.vegetable.emoji} 
+              name={c.vegetable.name} 
+              stage={c.stage} 
+              progress={65} // In a real app, calculate based on planted_on
+              days={`${c.total_harvest_days} days`} 
+            />
+          )) : (
+            <p style={{ padding: '1rem', color: 'var(--muted)', fontSize: '0.9rem' }}>
+              {loading ? "Loading crops..." : "No active crops. Add some in the database!"}
+            </p>
+          )}
         </div>
       </div>
     </div>
