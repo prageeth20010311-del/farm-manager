@@ -128,26 +128,8 @@ export default function Home() {
 
         {/* Right Column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* Weather */}
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2 className={styles.cardTitle}>Weather · Dambulla</h2>
-              <span className={styles.cardBadge} style={{ background: 'var(--amber-pale)', color: '#8a5c00' }}>Partly Cloudy</span>
-            </div>
-            <div className={styles.weatherMain}>
-              <span className={styles.weatherIcon}>⛅</span>
-              <div>
-                <div className={styles.tempValue}>28°</div>
-                <p className={styles.weatherDesc}>Feels like 31° · Rain tonight</p>
-              </div>
-            </div>
-            <div className={styles.weatherMeta}>
-              <WeatherMeta label="Humidity" value="72%" />
-              <WeatherMeta label="Wind" value="14 km/h" />
-              <WeatherMeta label="UV Index" value="High 7" />
-              <WeatherMeta label="Rainfall" value="68%" />
-            </div>
-          </div>
+          {/* Dynamic Weather Widget */}
+          <WeatherCard />
 
           {/* Alerts */}
           <div className={styles.card}>
@@ -227,6 +209,119 @@ function PriceRow({ name, price, change, up, flat, dotColor }: any) {
           {change}
         </span>
       </div>
+    </div>
+  );
+}
+
+function WeatherCard() {
+  const [city, setCity] = useState("Dambulla");
+  const [weather, setWeather] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const fetchWeather = async (cityName: string) => {
+    setLoading(true);
+    setError("");
+    try {
+      // 1. Geocoding using Nominatim (Free)
+      const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${cityName}&limit=1`);
+      const geoData = await geoRes.json();
+      
+      if (!geoData || geoData.length === 0) throw new Error("City not found");
+      
+      const { lat, lon, display_name } = geoData[0];
+      const displayNameShort = display_name.split(',')[0];
+
+      // 2. Weather using Open-Meteo (Free, No Key)
+      const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,pressure_msl&daily=uv_index_max&timezone=auto`);
+      
+      if (!weatherRes.ok) throw new Error("Weather data unavailable");
+      
+      const data = await weatherRes.json();
+      
+      // Map WMO codes to descriptions/icons
+      const getCondition = (code: number) => {
+        if (code === 0) return { text: "Clear Sky", icon: "☀️" };
+        if (code <= 3) return { text: "Partly Cloudy", icon: "⛅" };
+        if (code <= 48) return { text: "Foggy", icon: "🌫️" };
+        if (code <= 67) return { text: "Rainy", icon: "🌧️" };
+        if (code <= 77) return { text: "Snowy", icon: "❄️" };
+        if (code <= 82) return { text: "Showers", icon: "🌦️" };
+        return { text: "Thunderstorm", icon: "⛈️" };
+      };
+
+      const condition = getCondition(data.current.weather_code);
+
+      setWeather({
+        location: { name: displayNameShort, country: display_name.split(',').pop().trim() },
+        current: {
+          temp_c: data.current.temperature_2m,
+          condition: condition,
+          humidity: data.current.relative_humidity_2m,
+          wind_kph: data.current.wind_speed_10m,
+          pressure_mb: data.current.pressure_msl,
+          uv: data.daily.uv_index_max[0]
+        }
+      });
+    } catch (err) {
+      setError("City not found or service unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWeather(city);
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchWeather(city);
+  };
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardHeader}>
+        <h2 className={styles.cardTitle}>Weather</h2>
+        {weather && (
+          <span className={styles.cardBadge} style={{ background: 'var(--amber-pale)', color: '#8a5c00' }}>
+            {weather.current.condition.text}
+          </span>
+        )}
+      </div>
+      
+      <form onSubmit={handleSearch} className={styles.weatherSearch}>
+        <input 
+          type="text" 
+          placeholder="Enter city..." 
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          className={styles.weatherInput}
+        />
+        <button type="submit" className={styles.weatherBtn}>Go</button>
+      </form>
+
+      {loading ? (
+        <div className={styles.weatherLoading}>Updating weather...</div>
+      ) : error ? (
+        <div className={styles.weatherError}>{error}</div>
+      ) : weather ? (
+        <>
+          <div className={styles.weatherMain}>
+            <span style={{ fontSize: '3rem' }}>{weather.current.condition.icon}</span>
+            <div>
+              <div className={styles.tempValue}>{Math.round(weather.current.temp_c)}°</div>
+              <p className={styles.weatherDesc}>{weather.location.name}, {weather.location.country}</p>
+            </div>
+          </div>
+          <div className={styles.weatherMeta}>
+            <WeatherMeta label="Humidity" value={`${weather.current.humidity}%`} />
+            <WeatherMeta label="Wind" value={`${weather.current.wind_kph} km/h`} />
+            <WeatherMeta label="Pressure" value={`${Math.round(weather.current.pressure_mb)} mb`} />
+            <WeatherMeta label="UV Index" value={weather.current.uv} />
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

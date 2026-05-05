@@ -184,11 +184,63 @@
 }
 
 /* Weather */
+.weatherSearch {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0 1.25rem;
+}
+
+.weatherInput {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  background: var(--background);
+  color: var(--text);
+}
+
+.weatherInput:focus {
+  outline: none;
+  border-color: var(--green-light);
+}
+
+.weatherBtn {
+  background: var(--green);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.weatherBtn:hover {
+  opacity: 0.9;
+}
+
+.weatherLoading, .weatherError {
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.weatherError {
+  color: var(--red);
+}
+
+.weatherIconImg {
+  width: 48px;
+  height: 48px;
+}
+
 .weatherMain {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 1.25rem;
+  padding: 0 1.25rem 1.5rem;
 }
 
 .weatherIcon {
