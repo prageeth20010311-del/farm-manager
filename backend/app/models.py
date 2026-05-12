@@ -24,6 +24,7 @@ class Vegetable(Base):
     category = Column(Text, CheckConstraint("category IN ('fruit','leafy','root')"))
     emoji = Column(Text)
     unit = Column(Text, server_default="kg")
+    color = Column(Text, nullable=True)
 
     prices = relationship("Price", back_populates="vegetable")
     crops = relationship("FarmerCrop", back_populates="vegetable")
@@ -80,3 +81,14 @@ class PriceAlert(Base):
 
     farmer = relationship("Farmer", back_populates="alerts")
     vegetable = relationship("Vegetable", back_populates="alerts")
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, nullable=False)  # 'farmer' or 'admin'
+    farmer_id = Column(Integer, ForeignKey("farmers.id"), nullable=True)
+
+    farmer = relationship("Farmer")

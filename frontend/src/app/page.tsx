@@ -2,17 +2,22 @@
 
 import { useEffect, useState } from "react";
 import styles from "./page.module.css";
+import { useAuth } from "./context/AuthContext";
 import { fetchFarmerCrops, fetchLatestPrices, fetchFarmerAlerts } from "./api";
 
 export default function Home() {
+  const { user, isLoading: authLoading } = useAuth();
   const [crops, setCrops] = useState<any[]>([]);
   const [prices, setPrices] = useState<any[]>([]);
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const farmerId = 1; // Default farmer for prototype
+  // Use farmerId from auth, default to 1 for admins or if not found (as fallback)
+  const farmerId = user?.farmer_id || 1;
 
   useEffect(() => {
+    if (authLoading || !user) return;
+
     async function loadData() {
       try {
         const [cropsData, pricesData, alertsData] = await Promise.all([
@@ -30,7 +35,7 @@ export default function Home() {
       }
     }
     loadData();
-  }, []);
+  }, [farmerId, user, authLoading]);
 
   const activeCropCount = crops.filter(c => c.is_active).length;
   const alertCount = alerts.filter(a => !a.is_triggered).length;
@@ -44,7 +49,7 @@ export default function Home() {
     <div className={styles.page}>
       <header className={styles.topbar}>
         <div>
-          <h1 className={styles.greeting}>Good Morning, Kamal 👋</h1>
+          <h1 className={styles.greeting}>Good Morning, {user?.name || 'Farmer'} 👋</h1>
           <p className={styles.dateTag}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Dambulla</p>
         </div>
         <div className={styles.searchBar}>

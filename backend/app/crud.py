@@ -52,3 +52,21 @@ def create_price_alert(db: Session, alert: schemas.PriceAlertCreate):
     db.commit()
     db.refresh(db_alert)
     return db_alert
+
+# User
+def get_user_by_username(db: Session, username: str):
+    return db.query(models.User).filter(models.User.username == username).first()
+
+def create_user(db: Session, user: schemas.UserCreate):
+    from .auth import get_password_hash
+    hashed_password = get_password_hash(user.password)
+    db_user = models.User(
+        username=user.username,
+        hashed_password=hashed_password,
+        role=user.role,
+        farmer_id=user.farmer_id
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user

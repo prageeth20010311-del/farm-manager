@@ -3,6 +3,7 @@ from .database import SessionLocal, engine
 from . import models
 from datetime import date, timedelta
 import random
+from .auth import get_password_hash
 
 def seed_db():
     db = SessionLocal()
@@ -80,6 +81,25 @@ def seed_db():
         ])
         db.commit()
         print("Price alerts seeded.")
+
+    # 7. Seed Users
+    if not db.query(models.User).first():
+        db.add_all([
+            models.User(
+                username='kamal',
+                hashed_password=get_password_hash('farmer123'),
+                role='farmer',
+                farmer_id=farmer.id
+            ),
+            models.User(
+                username='admin',
+                hashed_password=get_password_hash('admin123'),
+                role='admin',
+                farmer_id=None
+            ),
+        ])
+        db.commit()
+        print("Users seeded.")
 
     db.close()
 

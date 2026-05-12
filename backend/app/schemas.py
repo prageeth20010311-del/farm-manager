@@ -26,6 +26,7 @@ class VegetableBase(BaseModel):
     category: str
     emoji: Optional[str] = None
     unit: str = "kg"
+    color: Optional[str] = None
 
 class VegetableCreate(VegetableBase):
     pass
@@ -106,3 +107,29 @@ class PriceAlert(PriceAlertBase):
 
     class Config:
         from_attributes = True
+
+# User
+class UserBase(BaseModel):
+    username: str
+    role: str
+    farmer_id: Optional[int] = None
+
+class UserCreate(UserBase):
+    password: str
+
+class User(UserBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+# Auth
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    role: str
+    farmer_id: Optional[int] = None
+    name: str
+
+class TokenData(BaseModel):
+    username: Optional[str] = None
